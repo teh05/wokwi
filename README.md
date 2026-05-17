@@ -170,6 +170,125 @@ flowchart LR
 
 ---
 
+## Evidence: Machine Learning Simulation (di `sketch.ino`)
+
+Assignment meminta **Machine Learning Simulation** — pada proyek ini diimplementasikan sebagai **deteksi tren adaptif** (bukan neural network): sistem mempelajari pola **penurunan pH beruntun** dari riwayat 5 sampel terakhir, lalu memicu alarm sebelum pH mencapai ambang kritis.
+
+**File evidence:** [`sketch.ino`](sketch.ino)
+
+| Bagian ML | Fungsi / simbol | Baris (approx.) | Peran |
+|-----------|-----------------|-----------------|-------|
+| Parameter ML | `TREND_WINDOW`, `TREND_MIN_DROP` | 54–55 | Ukuran jendela & sensitivitas tren |
+| State / memory | `phHistory[]`, `phHead`, `phCount` | 88–90 | Ring buffer 5 nilai pH |
+| Input data | `pushPh()` | 116–120 | Simpan sampel pH baru |
+| **Core ML logic** | `detectNegativeTrend()` | 122–130 | Klasifikasi: tren turun atau tidak |
+| Integrasi edge | `runEdgeLogic()` | 186–197 | `trendAlert` → aktuator |
+| Output cloud | `publishTelemetry()` | 243–251 | Kirim `trendAlert` ke ThingsBoard |
+| Output lokal | `drawDisplay()` | 293 | Tampilkan `Trend!` di OLED |
+
+### 1. Parameter & buffer (memori tren)
+
+```cpp
+// sketch.ino — baris 54-55, 77, 88-90
+static const int TREND_WINDOW = 5;
+static const float TREND_MIN_DROP = 0.02f;
+
+struct Telemetry {
+  // ...
+  bool trendAlert = false;
+};
+
+float phHistory[TREND_WINDOW];
+uint8_t phCount = 0;
+uint8_t phHead = 0;
+```
+
+### 2. Menyimpan sampel pH (feature collection)
+
+```cpp
+// sketch.ino — baris 116-120
+static void pushPh(float ph) {
+  phHistory[phHead] = ph;
+  phHead = (phHead + 1) % TREND_WINDOW;
+  if (phCount < TREND_WINDOW) phCount++;
+}
+```
+
+### 3. Deteksi tren — inti simulasi ML
+
+**Aturan:** `true` jika buffer penuh (5 sampel) **dan** setiap pasangan berurutan turun minimal `0.02` pH.
+
+```cpp
+// sketch.ino — baris 122-130
+static bool detectNegativeTrend() {
+  if (phCount < TREND_WINDOW) return false;
+  for (int i = 0; i < TREND_WINDOW - 1; i++) {
+    int a = (phHead + i) % TREND_WINDOW;
+    int b = (phHead + i + 1) % TREND_WINDOW;
+    if (phHistory[a] - phHistory[b] < TREND_MIN_DROP) return false;
+  }
+  return true;
+}
+```
+
+### 4. Keputusan edge + automation (ML memicu aktuator)
+
+```cpp
+// sketch.ino — baris 186-197
+static void runEdgeLogic() {
+  pushPh(tele.ph);
+  tele.trendAlert = detectNegativeTrend();   // <-- hasil ML
+  // ... threshold pH, TDS, suhu ...
+  const bool badWater = tele.phAcidAlert || tele.phBaseAlert || tele.turbidAlert ||
+                        tele.trendAlert || tele.tempHighAlert;  // ML OR threshold
+  setActuators(badWater);
+}
+```
+
+Dipanggil setiap pembacaan sensor:
+
+```cpp
+// sketch.ino — baris 258-262
+static void readSensors() {
+  tele.ph = adcToPh(analogRead(PIN_PH_ADC));
+  runEdgeLogic();   // ML + automation di sini
+}
+```
+
+### 5. Evidence output — Serial, OLED, Cloud
+
+**MQTT / Serial** — flag `trendAlert` dikirim ke ThingsBoard:
+
+```cpp
+// sketch.ino — baris 243-251
+snprintf(buf, sizeof(buf),
+  "{\"temperature\":%.1f,\"ph\":%.2f,\"tds\":%.0f,"
+  "\"pump\":%s,\"alarm\":%s,\"trendAlert\":%s,...}",
+  tele.temperature, tele.ph, tele.tds,
+  tele.pump ? "true" : "false", tele.alarm ? "true" : "false",
+  tele.trendAlert ? "true" : "false", ...);
+```
+
+**OLED** — indikator visual ML:
+
+```cpp
+// sketch.ino — baris 293
+if (tele.trendAlert) display.println(F("Trend!"));
+```
+
+### Cara uji di Wokwi (bukti simulasi)
+
+1. Jalankan simulator, biarkan pH normal (~6.5–7).
+2. Geser pot **pH turun sedikit** (≈0.03–0.05) **5 kali berturut** (setiap ~0.5 s).
+3. Perhatikan evidence:
+   - Serial: `trendAlert` implicit via `pump=1` dan JSON `"trendAlert":true`
+   - OLED: baris **`Trend!`**
+   - ThingsBoard: key **`trendAlert`** = `true` di Latest telemetry
+
+Ini memenuhi konsep **adaptive / trend-based decision logic** untuk assignment ML simulation.
+
+---
+
 ## Quick Start
 
 ### 1. Wokwi (web atau VS Code)
