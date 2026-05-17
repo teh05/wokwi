@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "author": "Tilapia IoT Assignment",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-breadboard-half", "id": "bb_sens", "top": 40, "left": 0, "attrs": {} },
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 72, "left": 448, "attrs": {} },
+
+    { "type": "wokwi-potentiometer", "id": "pot_temp", "top": 48, "left": 96, "attrs": { "value": "28" } },
+    { "type": "wokwi-potentiometer", "id": "pot_ph", "top": 168, "left": 96, "attrs": { "value": "6.5" } },
+    { "type": "wokwi-potentiometer", "id": "pot_tds", "top": 288, "left": 96, "attrs": { "value": "300" } },
+
+    { "type": "wokwi-breadboard-half", "id": "bb_act", "top": 40, "left": 832, "attrs": {} },
+    { "type": "wokwi-relay-module", "id": "relay1", "top": 64, "left": 912, "attrs": {} },
+    { "type": "wokwi-dc-motor", "id": "pump1", "top": 168, "left": 1088, "attrs": { "rpm": "120" } },
+    { "type": "wokwi-led", "id": "led_a", "top": 128, "left": 1040, "attrs": { "color": "red" } },
+    { "type": "wokwi-led", "id": "led_b", "top": 192, "left": 1040, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-resistor", "id": "r_led_a", "top": 128, "left": 976, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_led_b", "top": 192, "left": 976, "attrs": { "value": "220" } },
+    { "type": "wokwi-buzzer", "id": "buzzer1", "top": 264, "left": 912, "attrs": {} },
+
+    { "type": "wokwi-ssd1306", "id": "oled1", "top": 352, "left": 424, "attrs": { "i2cAddress": "0x3c" } },
+
+    { "type": "wokwi-text", "id": "title", "top": 0, "left": 400, "attrs": { "text": "Tilapia Pond IoT — Wokwi" } },
+
+    { "type": "wokwi-text", "id": "zone_sensors", "top": 16, "left": 24, "attrs": { "text": "=== SENSORS (slide) ===" } },
+    { "type": "wokwi-text", "id": "lbl_temp", "top": 72, "left": -168, "attrs": { "text": "TEMPERATURE" } },
+    { "type": "wokwi-text", "id": "lbl_temp_pin", "top": 88, "left": -168, "attrs": { "text": "GPIO 32 | 22-80 C" } },
+    { "type": "wokwi-text", "id": "lbl_ph", "top": 192, "left": -168, "attrs": { "text": "pH LEVEL" } },
+    { "type": "wokwi-text", "id": "lbl_ph_pin", "top": 208, "left": -168, "attrs": { "text": "GPIO 34 | 4-10 (ok 6-7)" } },
+    { "type": "wokwi-text", "id": "lbl_tds", "top": 312, "left": -168, "attrs": { "text": "TDS / KERUH" } },
+    { "type": "wokwi-text", "id": "lbl_tds_pin", "top": 328, "left": -168, "attrs": { "text": "GPIO 35 | alarm >900ppm" } },
+
+    { "type": "wokwi-text", "id": "zone_actuators", "top": 16, "left": 848, "attrs": { "text": "=== ACTUATORS ===" } },
+    { "type": "wokwi-text", "id": "lbl_pump", "top": 88, "left": 1104, "attrs": { "text": "PUMP" } },
+    { "type": "wokwi-text", "id": "lbl_pump_pin", "top": 104, "left": 1104, "attrs": { "text": "Relay GPIO 25" } },
+    { "type": "wokwi-text", "id": "lbl_led_a", "top": 136, "left": 1104, "attrs": { "text": "LED RED" } },
+    { "type": "wokwi-text", "id": "lbl_led_a_pin", "top": 152, "left": 1104, "attrs": { "text": "GPIO 18 flip-flop" } },
+    { "type": "wokwi-text", "id": "lbl_led_b", "top": 200, "left": 1104, "attrs": { "text": "LED YELLOW" } },
+    { "type": "wokwi-text", "id": "lbl_led_b_pin", "top": 216, "left": 1104, "attrs": { "text": "GPIO 19 flip-flop" } },
+    { "type": "wokwi-text", "id": "lbl_buzz", "top": 280, "left": 1104, "attrs": { "text": "BUZZER ALARM" } },
+    { "type": "wokwi-text", "id": "lbl_buzz_pin", "top": 296, "left": 1104, "attrs": { "text": "GPIO 26 | tone()" } },
+
+    { "type": "wokwi-text", "id": "zone_oled", "top": 336, "left": 424, "attrs": { "text": "LOCAL OLED (no wires over screen)" } },
+    { "type": "wokwi-text", "id": "lbl_oled_pin", "top": 432, "left": 424, "attrs": { "text": "I2C SDA=D21 SCL=D22" } }
+  ],
+  "connections": [
+    ["esp:TX0", "$serialMonitor:RX", "", []],
+    ["esp:RX0", "$serialMonitor:TX", "", []],
+
+    ["esp:3V3", "bb_sens:1t.1", "red", ["h-360", "v-32"]],
+    ["bb_sens:1t.1", "bb_sens:1t.30", "red", ["h0"]],
+    ["bb_sens:5t.1", "pot_temp:VCC", "red", ["h48"]],
+    ["bb_sens:12t.1", "pot_ph:VCC", "red", ["h48"]],
+    ["bb_sens:20t.1", "pot_tds:VCC", "red", ["h48"]],
+
+    ["esp:GND.2", "bb_sens:1b.1", "black", ["h-360", "v224"]],
+    ["bb_sens:1b.1", "bb_sens:1b.30", "black", ["h0"]],
+    ["bb_sens:5b.1", "pot_temp:GND", "black", ["h48"]],
+    ["bb_sens:12b.1", "pot_ph:GND", "black", ["h48"]],
+    ["bb_sens:20b.1", "pot_tds:GND", "black", ["h48"]],
+
+    ["pot_temp:SIG", "esp:D32", "green", ["h280", "v0"]],
+    ["pot_ph:SIG", "esp:D34", "yellow", ["h280", "v0"]],
+    ["pot_tds:SIG", "esp:D35", "orange", ["h280", "v0"]],
+
+    ["esp:VIN", "relay1:VCC", "red", ["h320", "v-16"]],
+    ["esp:GND.3", "relay1:GND", "black", ["h320", "v0"]],
+    ["esp:D25", "relay1:IN", "blue", ["h96"]],
+
+    ["esp:3V3", "relay1:COM", "red", ["h320", "v48"]],
+    ["relay1:NO", "pump1:1", "green", ["h96"]],
+    ["pump1:2", "bb_act:1b.1", "black", ["h48", "v48"]],
+    ["bb_act:1b.1", "esp:GND.3", "black", ["h-720", "v-80"]],
+
+    ["esp:D18", "r_led_a:1", "red", ["h96", "v32"]],
+    ["r_led_a:2", "led_a:A", "red", ["h24"]],
+    ["led_a:C", "bb_act:1b.8", "black", ["h24", "v0"]],
+
+    ["esp:D19", "r_led_b:1", "yellow", ["h96", "v96"]],
+    ["r_led_b:2", "led_b:A", "yellow", ["h24"]],
+    ["led_b:C", "bb_act:1b.15", "black", ["h24", "v0"]],
+
+    ["esp:D26", "buzzer1:1", "purple", ["h96", "v144"]],
+    ["buzzer1:2", "bb_act:1b.20", "black", ["h24", "v0"]],
+
+    ["esp:3V3", "oled1:VCC", "red", ["v224", "h-24"]],
+    ["esp:GND.2", "oled1:GND", "black", ["v224", "h24"]],
+    ["esp:D21", "oled1:SDA", "cyan", ["v248"]],
+    ["esp:D22", "oled1:SCL", "cyan", ["v248", "h24"]]
+  ],
+  "dependencies": {}
+}

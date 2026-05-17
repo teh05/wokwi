@@ -1,0 +1,80 @@
+Tilapia Wokwi Project - Quick Setup
+===================================
+
+DOCKER THINGSBOARD (recommended)
+--------------------------------
+  cd E:\Study\wokwi\docker
+  docker compose up -d
+  UI: http://localhost:8080  (tenant@thingsboard.org / tenant)
+  See docker\README.md and docs\WORKFLOW.md (Mermaid diagrams)
+
+
+WHY CODE DOES NOT "RUN" IN CURSOR BY ITSELF
+-------------------------------------------
+This folder is a Wokwi simulator project, not a normal PC app.
+Cursor cannot execute ESP32 firmware without either:
+  A) Wokwi simulator (browser or extension), or
+  B) Physical ESP32 board + flash tool.
+
+HOW TO RUN (pick one)
+---------------------
+
+OPTION A — Wokwi website (easiest, recommended for assignment)
+  1. Go to https://wokwi.com -> New Project -> ESP32
+  2. Replace diagram.json, sketch.ino, libraries.txt with files from this folder
+  3. Click Play (green triangle)
+  No PlatformIO needed; Wokwi compiles in the browser.
+
+OPTION B — Wokwi extension in Cursor (you have this)
+  1. Open folder E:\Study\wokwi in Cursor
+  2. F1 -> "Wokwi: Request a new License" (free, one-time)
+  3. Build firmware first (required):
+       Ctrl+Shift+B  (task: PlatformIO: Build)
+     OR terminal:
+       %APPDATA%\Python\Python314\Scripts\pio.exe run
+  4. F1 -> "Wokwi: Start Simulator"
+  5. After code changes: build again, simulator auto-reloads
+
+  Firmware paths (wokwi.toml):
+    .pio/build/esp32dev/firmware.bin
+    .pio/build/esp32dev/firmware.elf
+
+OPTION C — Real ESP32 hardware
+  Flash sketch.ino with Arduino IDE or PlatformIO; wire pins per diagram.json.
+  WiFi must be your real network (change WIFI_SSID), not Wokwi-GUEST.
+
+1. Open https://wokwi.com and create/import project from this folder
+   (or upload diagram.json + sketch.ino + libraries.txt)
+
+2. ThingsBoard Cloud (fix "MQTT skipped" message)
+   a) Login https://thingsboard.cloud (or your server)
+   b) Entities -> Devices -> Add device (name: tilapia-wokwi)
+   c) Open device -> Copy ACCESS TOKEN (long string)
+   d) In sketch.ino line ~31 change to:
+        const char *TB_ACCESS_TOKEN = "PASTE_TOKEN_HERE";
+   e) Save -> Ctrl+Shift+B (rebuild) -> F1 Wokwi: Start Simulator
+   f) In simulator: enable IoT Gateway (Wokwi menu / extension)
+   Until token is set, edge logic + OLED still work; only cloud is off.
+
+3. ThingsBoard Dashboard widgets (suggested keys)
+   - temperature (timeseries)
+   - ph (timeseries)
+   - tds (timeseries)
+   - pump, alarm, trendAlert (boolean or indicators)
+
+4. Wokwi IoT Gateway (required for MQTT to ThingsBoard)
+   - Run simulation
+   - Menu: Tools -> IoT Gateway -> Enable
+
+5. Demo video triggers
+   - Slide pH potentiometer below 6.5 -> pump + buzzer ON
+   - Or lower pH gradually 5 times (2s interval) -> trend alert ON
+
+GPIO map
+  GPIO 32 Temperature potentiometer (realtime slider)
+  GPIO 34 pH potentiometer
+  GPIO 35 TDS potentiometer
+  GPIO 25 Relay (pump, active LOW)
+  GPIO 26 Buzzer alarm
+  GPIO 18/19 Alert LEDs (flip-flop on abnormality)
+  GPIO 21/22 OLED I2C

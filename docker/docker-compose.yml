@@ -1,0 +1,21 @@
+# ThingsBoard CE (PostgreSQL bundled) — Tilapia Wokwi project
+# UI:   http://localhost:8080
+# MQTT: localhost:1883  (use PC LAN IP in Wokwi sketch, not 127.0.0.1)
+
+services:
+  thingsboard:
+    image: thingsboard/tb-postgres:3.8.1
+    container_name: thingsboard-tilapia
+    restart: unless-stopped
+    environment:
+      TB_QUEUE_TYPE: in-memory
+    ports:
+      - "8080:9090"
+      - "1883:1883"
+    volumes:
+      - tb-data:/data
+      - tb-logs:/var/log/thingsboard
+
+volumes:
+  tb-data:
+  tb-logs:
